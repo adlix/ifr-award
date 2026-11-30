@@ -213,10 +213,10 @@ textarea {
 
 .award-logo {
     flex: 0 0 auto;
-    width: 220px;
+    width: 240px;
     height: auto;
     padding: 12px;
-    border-radius: 50%;
+    border-radius: 16px;
     background: #fff;
 }
 
@@ -1086,7 +1086,9 @@ textarea {
     }
 
     .award-logo {
-        width: 160px;
+        order: -1;
+        align-self: center;
+        width: min(220px, 100%);
     }
 
     .content-shell {
