@@ -371,6 +371,10 @@ textarea {
     grid-column: 1 / -1;
 }
 
+[data-document-slot][hidden] {
+    display: none;
+}
+
 .field label,
 .field-label {
     color: var(--ifr-navy);

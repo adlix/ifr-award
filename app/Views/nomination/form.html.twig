@@ -144,13 +144,17 @@
                 </div>
             </div>
 
-            <div class="field-grid">
+            <div class="field-grid" data-document-uploads>
                 <div class="field full">
-                    <label for="documents">Supporting documents and videos</label>
-                    <input class="{{ errors.documents is defined ? 'invalid' : '' }}" type="file" id="documents" name="documents[]" accept=".pdf,.doc,.docx,.odt,.mp4,.mov,.webm,.avi,.zip" multiple>
-                    <p class="field-hint">Upload up to 3 PDF, DOC, DOCX, ODT, MP4, MOV, WebM, AVI or ZIP files. Maximum size: 200 MB per file.</p>
+                    <p class="field-hint" id="documents-hint">You may add up to 3 supporting documents or videos. Choose one file per field. Accepted formats: PDF, DOC, DOCX, ODT, MP4, MOV, WebM, AVI and ZIP. Maximum size: 200 MB per file.</p>
                     {{ form.error(errors, 'documents') }}
                 </div>
+                {% for slot in 1..3 %}
+                    <div class="field full" data-document-slot>
+                        <label for="document-{{ slot }}">Document or video {{ slot }} (optional)</label>
+                        <input class="{{ errors.documents is defined ? 'invalid' : '' }}" type="file" id="document-{{ slot }}" name="documents[]" accept=".pdf,.doc,.docx,.odt,.mp4,.mov,.webm,.avi,.zip" aria-describedby="documents-hint{% if errors.documents is defined %} documents-error{% endif %}">
+                    </div>
+                {% endfor %}
             </div>
 
             <div class="check-list">
@@ -181,4 +185,10 @@
     </form>
     {% endif %}
 </div>
+{% endblock %}
+
+{% block scripts %}
+{% if nominationsOpen %}
+<script src="{{ site_url('assets/js/document-uploads.js') }}" defer></script>
+{% endif %}
 {% endblock %}

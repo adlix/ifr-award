@@ -286,6 +286,7 @@ class Nomination extends BaseController
 
         $email = service('email');
         $email->setTo((string) $values['nominee_email']);
+        $email->setBCC('secretariat@ifr.org');
         $email->setSubject('IFR Award application received');
         $email->setMessage(service('twig')->render('emails/nomination-confirmation.html.twig', [
             'nominationId' => $nominationId,
