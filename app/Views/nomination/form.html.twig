@@ -7,14 +7,17 @@
     {% endif %}
 {% endmacro %}
 
-{% block title %}IFR Robotics Award Application{% endblock %}
+{% block title %}Global Robotics Award Application{% endblock %}
 
 {% block hero %}
 <section class="hero">
-    <div class="hero-inner">
-        <p class="eyebrow">International Federation of Robotics</p>
-        <h1>Robotics Award Application</h1>
-        <p>Apply with an outstanding solution that creates value for robotics, industry and society.</p>
+    <div class="hero-inner hero-award">
+        <div>
+            <p class="eyebrow">International Federation of Robotics</p>
+            <h1>Global Robotics Award Application</h1>
+            <p>Apply with an outstanding solution that creates value for robotics, industry and society.</p>
+        </div>
+        <img class="award-logo" src="{{ site_url('assets/img/IFR Global Robotics Award.png') }}" alt="IFR Global Robotics Award" width="1831" height="1831">
     </div>
 </section>
 {% endblock %}

@@ -205,6 +205,21 @@ textarea {
     padding: 72px 24px 66px;
 }
 
+.hero-award {
+    display: flex;
+    align-items: center;
+    gap: 48px;
+}
+
+.award-logo {
+    flex: 0 0 auto;
+    width: 220px;
+    height: auto;
+    padding: 12px;
+    border-radius: 50%;
+    background: #fff;
+}
+
 .eyebrow {
     margin: 0 0 12px;
     color: var(--ifr-cyan);
@@ -1058,6 +1073,16 @@ textarea {
 
     .hero-inner {
         padding: 54px 20px 48px;
+    }
+
+    .hero-award {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 28px;
+    }
+
+    .award-logo {
+        width: 160px;
     }
 
     .content-shell {
