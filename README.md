@@ -4,7 +4,7 @@ Dieses Projekt stellt CodeIgniter 4 vollständig über Docker bereit.
 
 ## Enthalten
 
-- PHP 8.3 mit Apache und CodeIgniter 4
+- PHP 8.5 mit Apache und CodeIgniter 4
 - MariaDB 11.4
 - Benutzerregistrierung und Anmeldung mit CodeIgniter Shield
 - Twig 3 für die Anwendungs-Views
