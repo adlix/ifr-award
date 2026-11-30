@@ -2,6 +2,7 @@
 
 namespace Config;
 
+use App\Log\ErrorEmailHandler;
 use CodeIgniter\Config\BaseConfig;
 use CodeIgniter\Log\Handlers\FileHandler;
 use CodeIgniter\Log\Handlers\HandlerInterface;
@@ -119,6 +120,10 @@ class Logger extends BaseConfig
              * Specify a different destination here, if desired.
              */
             'path' => '',
+        ],
+
+        ErrorEmailHandler::class => [
+            'handles' => ['emergency', 'alert', 'critical', 'error'],
         ],
 
         /*
