@@ -5,7 +5,7 @@
     <title>Welcome to CodeIgniter 4!</title>
     <meta name="description" content="The small framework with powerful features">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="shortcut icon" type="image/png" href="/favicon.ico">
+    <link rel="icon" type="image/png" href="/assets/img/IFR%20Global%20Robotics%20Award.png?v=20261130">
 
     <!-- STYLES -->
 
