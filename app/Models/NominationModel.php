@@ -13,6 +13,7 @@ class NominationModel extends Model
     protected $allowedFields = [
         'user_id',
         'category',
+        'rejected',
         'nominee_first_name',
         'nominee_last_name',
         'nominee_title',

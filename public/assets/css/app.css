@@ -909,6 +909,12 @@ textarea {
     margin-bottom: 22px;
 }
 
+.nomination-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
 .detail-grid,
 .detail-list {
     margin: 0;

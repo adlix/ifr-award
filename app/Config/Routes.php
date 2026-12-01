@@ -20,6 +20,9 @@ $routes->group('admin', ['filter' => 'group:admin,superadmin'], static function 
     $routes->get('settings', 'Admin\\Settings::index');
     $routes->post('settings', 'Admin\\Settings::updatePeriod');
     $routes->post('nomination-period', 'Admin\\Settings::updatePeriod');
+    $routes->post('nominations/(:num)/reject', 'Admin\\Nominations::reject/$1');
+    $routes->get('nominations/(:num)/delete', 'Admin\\Nominations::confirmDelete/$1');
+    $routes->post('nominations/(:num)/delete', 'Admin\\Nominations::delete/$1');
 });
 
 $routes->group('admin', ['filter' => 'permission:users.manage-admins'], static function (RouteCollection $routes): void {

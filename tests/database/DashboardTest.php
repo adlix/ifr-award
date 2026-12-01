@@ -8,10 +8,12 @@ use CodeIgniter\Shield\Filters\PermissionFilter;
 use CodeIgniter\Shield\Test\AuthenticationTesting;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
+use CodeIgniter\Test\FeatureTestTrait;
 
 final class DashboardTest extends CIUnitTestCase
 {
     use DatabaseTestTrait;
+    use FeatureTestTrait;
     use AuthenticationTesting;
 
     protected $namespace = ['CodeIgniter\\Shield', 'CodeIgniter\\Settings', 'App'];
@@ -101,5 +103,88 @@ final class DashboardTest extends CIUnitTestCase
         $this->assertStringContainsString('No submission period configured', $html);
         $this->assertStringContainsString('No nominations yet', $html);
         $this->assertStringContainsString('Closed', $html);
+    }
+
+    public function testAdminCanRejectAndPermanentlyDeleteANominationWithDocuments(): void
+    {
+        $this->signIn('admin');
+        $id = $this->insertNomination();
+        $detail = 'admin/nominations/' . $id;
+        $directory = WRITEPATH . 'uploads/nominations/' . $id;
+        $path = $directory . '/document.pdf';
+        $this->assertDirectoryDoesNotExist($directory);
+        $this->assertDirectoryDoesNotExist($directory . '-deleting');
+        mkdir($directory, 0700, true);
+
+        try {
+            file_put_contents($path, 'Test document');
+            $this->db->table('nomination_documents')->insert([
+                'nomination_id' => $id,
+                'original_name' => 'document.pdf',
+                'stored_name' => 'document.pdf',
+                'mime_type' => 'application/pdf',
+                'size_bytes' => 13,
+            ]);
+
+            $this->get($detail)->assertSee('Mark as rejected');
+            $this->post($detail . '/reject', [csrf_token() => csrf_hash()])->assertRedirectTo(site_url($detail));
+            $this->assertSame(1, (int) $this->db->table('nominations')->where('id', $id)->get()->getRow()->rejected);
+            $this->get($detail)->assertSee('Rejected', 'strong');
+            $this->get($detail)->assertDontSee('Mark as rejected');
+            $this->get('admin/nominations')->assertSee('Rejected', 'td');
+
+            $this->get($detail . '/delete')->assertSee('Permanently delete the nomination');
+            $this->assertFileExists($path);
+            $this->post($detail . '/delete', [csrf_token() => csrf_hash()])
+                ->assertRedirectTo(site_url('admin/nominations?period=2028'));
+            $this->seeNumRecords(0, 'nominations', ['id' => $id]);
+            $this->seeNumRecords(0, 'nomination_documents', ['nomination_id' => $id]);
+            $this->assertDirectoryDoesNotExist($directory);
+            $this->assertDirectoryDoesNotExist($directory . '-deleting');
+        } finally {
+            foreach ([$directory, $directory . '-deleting'] as $testDirectory) {
+                if (is_dir($testDirectory)) {
+                    @unlink($testDirectory . '/document.pdf');
+                    rmdir($testDirectory);
+                }
+            }
+        }
+    }
+
+    public function testJuryCannotRejectOrDeleteANomination(): void
+    {
+        $this->signIn('jury');
+        $id = $this->insertNomination();
+        $detail = 'admin/nominations/' . $id;
+
+        try {
+            $page = $this->get($detail);
+            $page->assertStatus(200);
+            $page->assertDontSee('Mark as rejected');
+            $page->assertDontSee('Delete nomination');
+            $deniedUrl = config('Auth')->groupDeniedRedirect();
+            $this->get($detail . '/delete')->assertRedirectTo($deniedUrl);
+            $this->post($detail . '/reject', [csrf_token() => csrf_hash()])->assertRedirectTo($deniedUrl);
+            $this->post($detail . '/delete', [csrf_token() => csrf_hash()])->assertRedirectTo($deniedUrl);
+            $this->seeNumRecords(1, 'nominations', ['id' => $id, 'rejected' => 0]);
+        } finally {
+            $this->db->table('nominations')->where('id', $id)->delete();
+        }
+    }
+
+    private function insertNomination(): int
+    {
+        $id = random_int(1000000000, 2000000000);
+        $this->db->table('nominations')->insert([
+            'id' => $id,
+            'nominee_first_name' => 'Test',
+            'nominee_last_name' => 'Candidate',
+            'nominee_title' => 'Director',
+            'nominee_organization' => 'Robotics',
+            'nominee_country' => 'Germany',
+            'created_at' => '2028-01-01 00:00:00',
+        ]);
+
+        return $id;
     }
 }

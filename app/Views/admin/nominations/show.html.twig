@@ -16,6 +16,27 @@
 <div class="content-shell detail-shell">
     <a class="back-link" href="{{ site_url('admin/nominations?period=' ~ nomination.created_at|date('Y')) }}">← Back to nominations</a>
 
+    {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+    {% if success %}<p class="notice success" role="status">{{ success }}</p>{% endif %}
+
+    <section class="detail-card">
+        <div class="detail-heading">
+            <h2>Nomination status</h2>
+            <strong>{{ nomination.rejected ? 'Rejected' : 'Submitted' }}</strong>
+        </div>
+        {% if canManageNominations %}
+            <div class="nomination-actions">
+                {% if not nomination.rejected %}
+                    <form action="{{ site_url('admin/nominations/' ~ nomination.id ~ '/reject') }}" method="post">
+                        {{ csrf_field() }}
+                        <button class="button secondary" type="submit">Mark as rejected</button>
+                    </form>
+                {% endif %}
+                <a class="button secondary" href="{{ site_url('admin/nominations/' ~ nomination.id ~ '/delete') }}">Delete nomination</a>
+            </div>
+        {% endif %}
+    </section>
+
     <section class="detail-card detail-highlight">
         <div class="detail-heading">
             <p class="eyebrow">Nominee details</p>

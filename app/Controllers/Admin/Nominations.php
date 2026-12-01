@@ -7,7 +7,10 @@ use App\Models\NominationDocumentModel;
 use App\Models\NominationModel;
 use App\Models\NominationSettingsModel;
 use CodeIgniter\Exceptions\PageNotFoundException;
+use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
+use RuntimeException;
+use Throwable;
 
 class Nominations extends BaseController
 {
@@ -37,7 +40,7 @@ class Nominations extends BaseController
 
         if ($selectedPeriod !== null) {
             $nominations = $nominationModel
-                ->select('id, category, solution_name, nominee_first_name, nominee_last_name, nominee_title, nominee_organization, nominee_country, nominator_first_name, nominator_last_name, created_at')
+                ->select('id, category, rejected, solution_name, nominee_first_name, nominee_last_name, nominee_title, nominee_organization, nominee_country, nominator_first_name, nominator_last_name, created_at')
                 ->where('created_at >=', $selectedPeriod . '-01-01 00:00:00')
                 ->where('created_at <', ($selectedPeriod + 1) . '-01-01 00:00:00')
                 ->orderBy('created_at', 'DESC')
@@ -69,15 +72,14 @@ class Nominations extends BaseController
             'periods'        => $periods,
             'selectedPeriod' => $selectedPeriod,
             'nominations'    => $nominations,
+            'success'        => session()->getFlashdata('success'),
+            'error'          => session()->getFlashdata('error'),
         ]);
     }
 
     public function show(int $nominationId): string
     {
-        $nomination = (new NominationModel())->find($nominationId);
-        if ($nomination === null) {
-            throw PageNotFoundException::forPageNotFound();
-        }
+        $nomination = $this->findNomination($nominationId);
 
         $nomination['category_label'] = $nomination['category'] ? ucfirst($nomination['category']) : null;
         $documents = (new NominationDocumentModel())
@@ -93,7 +95,97 @@ class Nominations extends BaseController
         return service('twig')->render('admin/nominations/show.html.twig', [
             'nomination' => $nomination,
             'documents'  => $documents,
+            'canManageNominations' => auth()->user()?->inGroup('admin', 'superadmin') ?? false,
+            'success'    => session()->getFlashdata('success'),
+            'error'      => session()->getFlashdata('error'),
         ]);
+    }
+
+    public function reject(int $nominationId): RedirectResponse
+    {
+        $nomination = $this->findNomination($nominationId);
+        $redirect = redirect()->to(site_url('admin/nominations/' . $nominationId));
+
+        try {
+            if (! $nomination['rejected'] && ! (new NominationModel())->update($nominationId, ['rejected' => true])) {
+                throw new RuntimeException('Nomination status update failed.');
+            }
+        } catch (Throwable) {
+            log_message('error', 'Could not reject nomination {id}.', ['id' => $nominationId]);
+
+            return $redirect->with('error', 'The nomination could not be marked as rejected. Please try again.');
+        }
+
+        return $redirect->with('success', 'The nomination was marked as rejected.');
+    }
+
+    public function confirmDelete(int $nominationId): string
+    {
+        return service('twig')->render('admin/nominations/delete.html.twig', [
+            'nomination' => $this->findNomination($nominationId),
+        ]);
+    }
+
+    public function delete(int $nominationId): RedirectResponse
+    {
+        $nomination = $this->findNomination($nominationId);
+        $detailUrl = site_url('admin/nominations/' . $nominationId);
+        $period = substr((string) $nomination['created_at'], 0, 4);
+        $listUrl = site_url('admin/nominations' . ($period !== '' ? '?period=' . $period : ''));
+        $directory = WRITEPATH . 'uploads/nominations/' . $nominationId;
+        $stagedDirectory = $directory . '-deleting';
+        $uploadsMoved = false;
+        $db = db_connect();
+
+        try {
+            if (! $db->transBegin()) {
+                throw new RuntimeException('Could not start the nomination deletion transaction.');
+            }
+
+            // Deleting the parent row first prevents concurrent requests from moving the same uploads.
+            if (! (new NominationModel())->delete($nominationId)) {
+                throw new RuntimeException('Nomination deletion failed.');
+            }
+            if ($db->affectedRows() === 0) {
+                $db->transRollback();
+
+                return redirect()->to($listUrl)->with('success', 'The nomination was deleted.');
+            }
+            if (! (new NominationDocumentModel())->where('nomination_id', $nominationId)->delete()) {
+                throw new RuntimeException('Nomination document deletion failed.');
+            }
+
+            // Keep the uploads available for rollback until the database deletion is committed.
+            if (is_dir($directory)) {
+                if (file_exists($stagedDirectory) || ! @rename($directory, $stagedDirectory)) {
+                    throw new RuntimeException('Could not move the nomination uploads.');
+                }
+                $uploadsMoved = true;
+            }
+            if (! $db->transStatus() || ! $db->transCommit()) {
+                throw new RuntimeException('Could not commit the nomination deletion.');
+            }
+        } catch (Throwable) {
+            if ($uploadsMoved && ! @rename($stagedDirectory, $directory)) {
+                log_message('error', 'Could not restore uploads for nomination {id}.', ['id' => $nominationId]);
+            }
+            $db->transRollback();
+            log_message('error', 'Could not delete nomination {id}.', ['id' => $nominationId]);
+
+            return redirect()->to($detailUrl)->with('error', 'The nomination could not be deleted. Please try again.');
+        }
+
+        $redirect = redirect()->to($listUrl);
+        if (is_dir($stagedDirectory)) {
+            helper('filesystem');
+            if (! delete_files($stagedDirectory, true, false, true) || ! @rmdir($stagedDirectory)) {
+                log_message('error', 'Could not remove uploads for deleted nomination {id}.', ['id' => $nominationId]);
+
+                return $redirect->with('error', 'The nomination was deleted, but some uploaded files could not be removed.');
+            }
+        }
+
+        return $redirect->with('success', 'The nomination was deleted.');
     }
 
     public function download(int $nominationId, int $documentId): ResponseInterface
@@ -115,6 +207,16 @@ class Nominations extends BaseController
         return $this->response
             ->download($path, null)
             ->setFileName((string) $document['original_name']);
+    }
+
+    private function findNomination(int $nominationId): array
+    {
+        $nomination = (new NominationModel())->find($nominationId);
+        if ($nomination === null) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        return $nomination;
     }
 
     /**
