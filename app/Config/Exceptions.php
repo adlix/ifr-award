@@ -101,6 +101,10 @@ class Exceptions extends BaseConfig
      */
     public function handler(int $statusCode, Throwable $exception): ExceptionHandlerInterface
     {
+        if (ENVIRONMENT === 'production') {
+            ini_set('display_errors', '0');
+        }
+
         return new ExceptionHandler($this);
     }
 }

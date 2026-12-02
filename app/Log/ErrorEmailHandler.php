@@ -19,7 +19,7 @@ class ErrorEmailHandler extends BaseHandler
 
         try {
             $email = service('email', null, false);
-            $email->setTo('haiko@adlix.de');
+            $email->setTo('hallo@adlix.de');
             $email->setSubject('IFR Award application error');
             $email->setMailType('text');
             $email->setMessage(strtoupper($level) . "\n\n" . $message);

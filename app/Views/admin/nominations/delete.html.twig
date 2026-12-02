@@ -1,0 +1,17 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Delete nomination · IFR Robotics Awards{% endblock %}
+
+{% block content %}
+<div class="content-shell">
+    <section class="card">
+        <h1>Delete nomination</h1>
+        <p>Permanently delete the nomination for <strong>{{ nomination.solution_name ?: (nomination.nominee_first_name ~ ' ' ~ nomination.nominee_last_name) }}</strong> and its supporting documents?</p>
+        <form action="{{ site_url('admin/nominations/' ~ nomination.id ~ '/delete') }}" method="post">
+            {{ csrf_field() }}
+            <button class="button" type="submit">Delete nomination</button>
+            <a class="button secondary" href="{{ site_url('admin/nominations/' ~ nomination.id) }}">Cancel</a>
+        </form>
+    </section>
+</div>
+{% endblock %}

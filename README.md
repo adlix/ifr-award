@@ -19,6 +19,17 @@ docker compose up --build
 
 Beim ersten Start werden die Datenbankmigrationen automatisch ausgeführt.
 
+Bei einem Update einer laufenden Installation müssen neue Migrationen vor der
+Nutzung der aktualisierten Anwendung ausgeführt werden:
+
+```bash
+docker compose exec app php spark migrate --all
+```
+
+In Produktion muss `CI_ENVIRONMENT = production` in der effektiven Umgebung
+aktiv sein. Technische Fehler werden dann nicht im Browser angezeigt, sondern
+protokolliert und über die SMTP-Konfiguration an `hallo@adlix.de` gemeldet.
+
 - Anwendung: <http://localhost:8082>
 - Mailpit: <http://localhost:8025>
 
